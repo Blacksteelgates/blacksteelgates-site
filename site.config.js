@@ -39,7 +39,7 @@ window.SITE = {
   heroTitle: "Custom steel and wood gates, built to last.",
   heroText: "Iron and aluminum gates, fences and automatic openers for homes and businesses across Northern California. Call or text for a free quote.",
   textButton: "Text a photo of your project",
-  aboutTitle: "Built by a contractor, not a catalog.",
+  aboutTitle: "Custom built, not from a catalog.",
   aboutText: "Every gate is designed and welded to fit your opening, your style and your budget. Black steel frames, warm redwood or low-maintenance composite, and hardware that holds up to California sun.",
   facts: [
     { big: "5 yrs", small: "building custom gates" },
