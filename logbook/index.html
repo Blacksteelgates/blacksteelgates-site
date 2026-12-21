@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Lead logbook</title>
+<link rel="stylesheet" href="/assets/style.css">
+<style>
+body{padding-bottom:0}
+.lb-head{display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;padding:28px 0 16px}
+.lb-head h1{margin:0}
+.box{max-width:420px;margin:48px auto;background:var(--card);border:1px solid #2a2929;border-radius:8px;padding:28px}
+.box img{height:56px;width:auto;margin-bottom:16px}
+.box label{display:block;font-size:14px;color:var(--mute);margin:14px 0 6px}
+input,select,textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:16px var(--font),system-ui,sans-serif}
+textarea{min-height:70px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--cu);border-color:var(--cu)}
+.linkbtn{background:none;border:0;color:var(--cu);font:inherit;cursor:pointer;padding:10px 0;text-decoration:underline}
+.tools{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.chips button{min-height:40px;padding:0 14px;border-radius:99px;border:1px solid var(--line);background:none;color:var(--ink);font:500 14px var(--font),sans-serif;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--cu);border-color:var(--cu);color:#120b06}
+.lead{background:var(--card);border:1px solid #2a2929;border-radius:8px;padding:18px 20px;margin-bottom:12px}
+.lead.new{border-left:4px solid var(--cu)}
+.lead .top{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.lead h3{margin:0;font-size:19px}
+.lead time{color:var(--mute);font-size:14px}
+.lead dl{display:grid;grid-template-columns:7em minmax(0,1fr);gap:4px 12px;margin:12px 0;font-size:15px}
+.lead dt{color:var(--mute)}.lead dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}
+.lead .acts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.lead .acts .btn{min-height:40px;padding:0 14px;font-size:14px}
+.lead .edit{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr) auto;gap:8px;align-items:start}
+.lead .edit .btn{min-height:44px}
+.saved{font-size:13px;color:var(--mute);min-height:18px;margin-top:4px}
+.empty{color:var(--mute);padding:40px 0;text-align:center}
+.err{color:#f0b0b0;font-size:14px;margin-top:12px;min-height:20px}
+@media(max-width:600px){.tools{grid-template-columns:minmax(0,1fr)}.lead .edit{grid-template-columns:minmax(0,1fr)}.lead dl{grid-template-columns:minmax(0,1fr)}.lead dt{margin-top:6px}}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><p class="empty">Loading…</p></main>
+<script src="/site.config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>
+{
+const S = window.SITE, app = document.getElementById('app');
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const r = document.documentElement.style, c = S.colors;
+[['bg',c.bg],['card',c.card],['line',c.line],['mute',c.mute],['ink',c.ink],['cu',c.accent],['cu2',c.accentHover]].forEach(([k,v]) => r.setProperty('--'+k, v));
+r.setProperty('--font', `'${S.font}'`);
+document.title = `Lead logbook | ${S.name}`;
+
+if (!window.supabase || S.supabaseUrl.includes('YOUR-PROJECT')) {
+  app.innerHTML = '<div class="box"><h2>Logbook not connected yet</h2><p class="mute">Add the Supabase URL and public key to site.config.js.</p></div>';
+} else {
+const sb = window.supabase.createClient(S.supabaseUrl, S.supabaseAnonKey);
+const STATUSES = ['New','Contacted','Quoted','Won','Lost'];
+let leads = [], filter = 'All', q = '';
+
+function loginView(mode) {
+  const reset = mode === 'reset', setpw = mode === 'setpw';
+  app.innerHTML = `<form class="box" id="lf">
+    <img src="/${esc(S.monogram)}" alt="">
+    <h2>${setpw ? 'Choose a new password' : reset ? 'Reset your password' : 'Lead logbook'}</h2>
+    <p class="mute">${setpw ? 'Type a new password for your logbook.' : reset ? 'We will email you a link to choose a new password.' : `Sign in to see requests from ${esc(S.domain)}.`}</p>
+    ${setpw ? '' : '<label for="em">Email</label><input id="em" type="email" autocomplete="username" required>'}
+    ${reset ? '' : `<label for="pw">${setpw ? 'New password' : 'Password'}</label><input id="pw" type="password" autocomplete="${setpw ? 'new-password' : 'current-password'}" required minlength="${setpw ? 8 : 1}">`}
+    <div class="btns" style="margin-top:18px"><button class="btn p" type="submit">${setpw ? 'Save password' : reset ? 'Send reset link' : 'Sign in'}</button></div>
+    ${setpw ? '' : `<button type="button" class="linkbtn" id="sw">${reset ? 'Back to sign in' : 'Forgot password?'}</button>`}
+    <div class="err" id="le" role="alert"></div>
+  </form>`;
+  const le = document.getElementById('le');
+  document.getElementById('sw')?.addEventListener('click', () => loginView(reset ? 'login' : 'reset'));
+  document.getElementById('lf').addEventListener('submit', async e => {
+    e.preventDefault(); le.textContent = '';
+    const em = document.getElementById('em')?.value.trim(), pw = document.getElementById('pw')?.value;
+    if (setpw) {
+      const { error } = await sb.auth.updateUser({ password: pw });
+      if (error) le.textContent = error.message; else load();
+    } else if (reset) {
+      const { error } = await sb.auth.resetPasswordForEmail(em, { redirectTo: location.origin + '/logbook' });
+      le.textContent = error ? error.message : 'If that email has a logbook, a reset link is on its way.';
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email: em, password: pw });
+      if (error) le.textContent = 'That email and password did not match.'; else load();
+    }
+  });
+}
+
+async function load() {
+  const { data, error } = await sb.from('leads').select('*').order('created_at', { ascending: false }).limit(1000);
+  if (error) { app.innerHTML = `<div class="box"><h2>Could not load leads</h2><p class="mute">${esc(error.message)}</p><button class="btn o" id="so">Sign out</button></div>`; document.getElementById('so').onclick = signOut; return; }
+  leads = data; shell(); list();
+}
+
+function shell() {
+  const counts = Object.fromEntries(STATUSES.map(s => [s, leads.filter(l => l.status === s).length]));
+  app.innerHTML = `<div class="lb-head"><h1>Lead logbook</h1><div class="btns" style="margin:0"><button class="btn o" id="rf">Refresh</button><button class="btn o" id="so">Sign out</button></div></div>
+    <p class="mute">${leads.length} total · ${counts.New} new. Every request from the contact form lands here and in your email.</p>
+    <div class="tools"><input id="q" type="search" placeholder="Search name, phone, city, details" aria-label="Search leads" value="${esc(q)}"><button class="btn o" id="csv" type="button">Copy as spreadsheet</button></div>
+    <div class="chips" role="group" aria-label="Filter by status">${['All', ...STATUSES].map(s => `<button type="button" data-f="${s}" aria-pressed="${s === filter}">${s}${s === 'All' ? '' : ' ' + counts[s]}</button>`).join('')}</div>
+    <div id="list"></div>`;
+  document.getElementById('so').onclick = signOut;
+  document.getElementById('rf').onclick = load;
+  document.getElementById('q').addEventListener('input', e => { q = e.target.value; list(); });
+  document.querySelector('.chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; filter = b.dataset.f; document.querySelectorAll('.chips button').forEach(x => x.setAttribute('aria-pressed', x === b)); list(); });
+  document.getElementById('csv').onclick = async e => {
+    const cols = ['created_at','name','phone','email','service','city','contact_pref','status','message','notes'];
+    const tsv = [cols.join('\t'), ...leads.map(l => cols.map(k => String(l[k] ?? '').replace(/[\t\n\r]+/g, ' ')).join('\t'))].join('\n');
+    try { await navigator.clipboard.writeText(tsv); e.target.textContent = 'Copied. Paste into a spreadsheet'; } catch { e.target.textContent = 'Copy not allowed here'; }
+  };
+}
+
+function list() {
+  const t = q.toLowerCase();
+  const rows = leads.filter(l => (filter === 'All' || l.status === filter) && (!t || ['name','phone','email','city','service','message','notes'].some(k => String(l[k] ?? '').toLowerCase().includes(t))));
+  const el = document.getElementById('list');
+  if (!rows.length) { el.innerHTML = `<p class="empty">${leads.length ? 'No leads match.' : 'No leads yet. They will show up here as soon as someone fills out the contact form.'}</p>`; return; }
+  el.innerHTML = rows.map(l => {
+    const when = new Date(l.created_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' });
+    const info = [['Phone', l.phone], ['Email', l.email], ['Needs', l.service], ['City', l.city], ['Prefers', l.contact_pref], ['Details', l.message]].filter(([, v]) => v);
+    return `<article class="lead${l.status === 'New' ? ' new' : ''}" data-id="${esc(l.id)}">
+      <div class="top"><h3>${esc(l.name)}</h3><time>${esc(when)}</time></div>
+      <dl>${info.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>
+      <div class="acts">${l.phone ? `<a class="btn p" href="sms:${esc(l.phone)}">Text</a><a class="btn o" href="tel:${esc(l.phone)}">Call</a>` : ''}${l.email ? `<a class="btn o" href="mailto:${esc(l.email)}">Email</a>` : ''}</div>
+      <div class="edit">
+        <select aria-label="Status for ${esc(l.name)}" data-k="status">${STATUSES.map(s => `<option${s === l.status ? ' selected' : ''}>${s}</option>`).join('')}</select>
+        <textarea aria-label="Notes for ${esc(l.name)}" data-k="notes" placeholder="Notes: quote amount, follow-up date...">${esc(l.notes)}</textarea>
+        <button class="btn o" type="button" data-save>Save</button>
+      </div>
+      <div class="saved" aria-live="polite"></div>
+    </article>`;
+  }).join('');
+}
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-save]'); if (!b) return;
+  const card = b.closest('.lead'), id = Number(card.dataset.id), msg = card.querySelector('.saved');
+  const patch = { status: card.querySelector('[data-k=status]').value, notes: card.querySelector('[data-k=notes]').value };
+  b.disabled = true; msg.textContent = 'Saving…';
+  const { error } = await sb.from('leads').update(patch).eq('id', id);
+  b.disabled = false;
+  if (error) { msg.textContent = 'Could not save: ' + error.message; return; }
+  Object.assign(leads.find(l => l.id === id), patch);
+  msg.textContent = 'Saved';
+  card.classList.toggle('new', patch.status === 'New');
+});
+
+async function signOut() { await sb.auth.signOut(); loginView('login'); }
+
+sb.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') loginView('setpw'); });
+sb.auth.getSession().then(({ data }) => {
+  if (location.hash.includes('type=recovery')) return;
+  data.session ? load() : loginView('login');
+});
+}
+}
+</script>
+</body>
+</html>
