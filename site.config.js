@@ -90,5 +90,5 @@ window.SITE = {
 
   // Lead logbook (public values from Supabase > Project Settings > API; safe to be public)
   supabaseUrl: "https://fhskwrbhknharrvotysx.supabase.co",
-  supabaseAnonKey: "YOUR-ANON-OR-PUBLISHABLE-KEY"
+  supabaseAnonKey: "sb_publishable_w0Pin2PXH6F9SunBsZGr9g_TQYATJok"
 };
