@@ -118,7 +118,7 @@ document.getElementById('end').innerHTML = `
   <footer><div class="wrap">
     <img src="${esc(S.monogram)}" alt="">
     <div>${esc(S.name)} · ${esc(S.tagline)}<br>Owner: ${esc(S.owner)} · ${esc(S.hours)}<br>${esc(S.city)} · ${esc(S.phone)}</div>
-    <div><a href="/services">Services</a> · <a href="/gallery">Gallery</a> · <a href="/contact">Contact</a><br>© ${new Date().getFullYear()} ${esc(S.name)}</div>
+    <div><a href="/services">Services</a> · <a href="/gallery">Gallery</a> · <a href="/contact">Contact</a><br>© ${new Date().getFullYear()} ${esc(S.name)}${S.credit ? `<br>Website by <a href="${esc(S.credit.url)}" target="_blank" rel="noopener">${esc(S.credit.label)}</a>` : ''}</div>
   </div></footer>
   <div class="bar"><a href="${tel}">${icon.call}Call</a><a href="${sms}">${icon.text}Text</a></div>`;
 

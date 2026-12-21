@@ -88,6 +88,9 @@ window.SITE = {
   // Contact form: the "What do you need?" choices
   formServices: ["Iron gate with wood", "Aluminum gate", "Aluminum fence", "Automatic gate", "Commercial opener", "Repair", "Something else"],
 
+  // Footer credit for the web designer (set to null to hide)
+  credit: { label: "Lissabuilds.com", url: "https://lissabuilds.com" },
+
   // Lead logbook (public values from Supabase > Project Settings > API; safe to be public)
   supabaseUrl: "https://fhskwrbhknharrvotysx.supabase.co",
   supabaseAnonKey: "sb_publishable_w0Pin2PXH6F9SunBsZGr9g_TQYATJok"
