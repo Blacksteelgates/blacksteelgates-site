@@ -89,6 +89,6 @@ window.SITE = {
   formServices: ["Iron gate with wood", "Aluminum gate", "Aluminum fence", "Automatic gate", "Commercial opener", "Repair", "Something else"],
 
   // Lead logbook (public values from Supabase > Project Settings > API; safe to be public)
-  supabaseUrl: "https://YOUR-PROJECT.supabase.co",
+  supabaseUrl: "https://fhskwrbhknharrvotysx.supabase.co",
   supabaseAnonKey: "YOUR-ANON-OR-PUBLISHABLE-KEY"
 };
